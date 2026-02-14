@@ -552,6 +552,7 @@
 
                 <div id="imagePreview" style="display: none;">
                     <canvas id="previewCanvas" style="border: 2px solid #e0e0e0; border-radius: 8px; margin: 20px auto; display: block; image-rendering: pixelated;" width="64" height="64"></canvas>
+
                     <div class="control-row" style="justify-content: center;">
                         <button class="action-btn" onclick="uploadImage()">📤 Send to Display</button>
                         <button class="action-btn secondary" onclick="clearImage()">🗑️ Clear</button>
@@ -603,7 +604,7 @@
                 <div class="control-group">
                     <label class="control-label">Color Palette</label>
                     <div class="color-palette" id="colorPalette"></div>
-                    <input type="color" id="customColor" value="#ffffff" onchange="setDrawColor(this.value)" style="width: 100%; height: 40px;">
+                    <input type="color" id="customColor" value="#ffffff" onchange="setDrawColor(this.value)" style="height: 40px;">
                 </div>
 
                 <div class="control-row">
@@ -663,7 +664,7 @@
                                 <option value="0">Rainbow</option>
                                 <option value="1">Christmas tree</option>
                                 <option value="2">Purple seizure</option>
-                                <option value="3">Black on white (to be centered)</option>
+                                <option value="3">Black on white</option>
                                 <option value="4">Hourglass</option>
                                 <option value="5">Blue egg</option>
                                 <option value="6">Azure frame</option>
@@ -854,42 +855,95 @@
             reader.readAsDataURL(file);
         }
 
-        async function uploadImage() {
-            if (!currentImage) return;
-
+        // Chunked upload protocol (9-byte header + data)
+        async function uploadChunked(dataBytes, dataType = 'RGB') {
             // Turn on screen and enable DIY mode
             await sendCommand([5, 0, 7, 1, 1]);
             await new Promise(r => setTimeout(r, 100));
             await sendCommand([5, 0, 4, 1, 1]);
             await new Promise(r => setTimeout(r, 100));
 
-            const canvas = currentImage;
-            const ctx = canvas.getContext('2d');
-            const imageData = ctx.getImageData(0, 0, 64, 64);
+            console.log(`Uploading ${dataBytes.length} bytes (${dataType}) using chunked protocol...`);
+            const startTime = Date.now();
 
-            console.log('Uploading image...');
-            let pixelsSent = 0;
-
-            // Send all pixels with reliable transmission
-            for (let y = 0; y < 64; y++) {
-                for (let x = 0; x < 64; x++) {
-                    const i = (y * 64 + x) * 4;
-                    const r = imageData.data[i];
-                    const g = imageData.data[i + 1];
-                    const b = imageData.data[i + 2];
-
-                    await sendCommand([10, 0, 5, 1, 0, r, g, b, x, y], true);
-                    pixelsSent++;
-
-                    // Show progress
-                    if (pixelsSent % 256 === 0) {
-                        console.log(`Progress: ${pixelsSent}/4096 pixels`);
-                    }
-                }
+            // Split into 4096-byte chunks
+            const chunks = [];
+            for (let i = 0; i < dataBytes.length; i += 4096) {
+                chunks.push(dataBytes.slice(i, Math.min(i + 4096, dataBytes.length)));
             }
 
-            console.log('Image upload complete!');
-            alert('✅ Image uploaded!');
+            // Send each chunk with 9-byte header
+            for (let i = 0; i < chunks.length; i++) {
+                const chunk = chunks[i];
+                const header = new Uint8Array(9);
+
+                // Packet length = header (9) + data
+                const packetLen = 9 + chunk.length;
+
+                // Bytes 0-1: Packet length (little-endian)
+                header[0] = packetLen & 0xFF;
+                header[1] = (packetLen >> 8) & 0xFF;
+
+                // Bytes 2-3: Always 0
+                header[2] = 0x00;
+                header[3] = 0x00;
+
+                // Byte 4: Packet type (0 for first, 2 for continuation)
+                header[4] = (i === 0) ? 0x00 : 0x02;
+
+                // Bytes 5-8: Total data length (little-endian)
+                header[5] = dataBytes.length & 0xFF;
+                header[6] = (dataBytes.length >> 8) & 0xFF;
+                header[7] = (dataBytes.length >> 16) & 0xFF;
+                header[8] = (dataBytes.length >> 24) & 0xFF;
+
+                // Combine header + chunk
+                const packet = new Uint8Array(header.length + chunk.length);
+                packet.set(header, 0);
+                packet.set(chunk, header.length);
+
+                // Send packet (handle 512-byte BLE limit)
+                if (packet.length <= 512) {
+                    await sendCommand(Array.from(packet));
+                } else {
+                    // Fragment into 512-byte chunks
+                    for (let offset = 0; offset < packet.length; offset += 512) {
+                        const fragment = packet.slice(offset, Math.min(offset + 512, packet.length));
+                        await sendCommand(Array.from(fragment));
+                        await new Promise(r => setTimeout(r, 10));
+                    }
+                }
+
+                // Small delay between packets
+                await new Promise(r => setTimeout(r, 50));
+            }
+
+            const totalTime = ((Date.now() - startTime) / 1000).toFixed(2);
+            console.log(`Upload complete in ${totalTime}s`);
+            return totalTime;
+        }
+
+        // Upload RGB pixel data from canvas
+        async function uploadImageChunked(canvas) {
+            // Extract RGB pixel data from canvas
+            const ctx = canvas.getContext('2d');
+            const imageData = ctx.getImageData(0, 0, 64, 64);
+            const pixelData = [];
+
+            for (let i = 0; i < imageData.data.length; i += 4) {
+                pixelData.push(imageData.data[i]);     // R
+                pixelData.push(imageData.data[i + 1]); // G
+                pixelData.push(imageData.data[i + 2]); // B
+            }
+
+            const imageBytes = new Uint8Array(pixelData);
+            return await uploadChunked(imageBytes, 'RGB');
+        }
+
+        async function uploadImage() {
+            if (!currentImage) return;
+            // All images (including GIFs) are converted to static RGB
+            const time = await uploadImageChunked(currentImage);
         }
 
         function clearImage() {
@@ -1022,39 +1076,8 @@
         }
 
         async function sendDrawing() {
-            // Turn on screen and enable DIY mode
-            await sendCommand([5, 0, 7, 1, 1]);
-            await new Promise(r => setTimeout(r, 100));
-            await sendCommand([5, 0, 4, 1, 1]);
-            await new Promise(r => setTimeout(r, 100));
-
             const canvas = document.getElementById('drawCanvas');
-            const ctx = canvas.getContext('2d');
-            const imageData = ctx.getImageData(0, 0, 64, 64);
-
-            console.log('Sending drawing...');
-            let pixelsSent = 0;
-
-            // Send pixels with reliable transmission
-            for (let y = 0; y < 64; y++) {
-                for (let x = 0; x < 64; x++) {
-                    const i = (y * 64 + x) * 4;
-                    const r = imageData.data[i];
-                    const g = imageData.data[i + 1];
-                    const b = imageData.data[i + 2];
-
-                    // Use reliable transmission for pixels
-                    await sendCommand([10, 0, 5, 1, 0, r, g, b, x, y], true);
-                    pixelsSent++;
-
-                    // Show progress
-                    if (pixelsSent % 256 === 0) {
-                        console.log(`Progress: ${pixelsSent}/4096 pixels`);
-                    }
-                }
-            }
-            console.log('Drawing complete!');
-            alert('✅ Drawing sent!');
+            const time = await uploadImageChunked(canvas);
         }
 
         // Effects
