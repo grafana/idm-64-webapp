@@ -3,464 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IDM-64 Control Panel</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 10px;
-        }
-
-        .app-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            gap: 0;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            overflow: hidden;
-            min-height: calc(100vh - 20px);
-        }
-
-        /* Sidebar Navigation */
-        .sidebar {
-            width: 240px;
-            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
-            padding: 30px 0;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .logo {
-            padding: 0 20px 30px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-            margin-bottom: 20px;
-        }
-
-        .logo h1 {
-            color: white;
-            font-size: 20px;
-            margin-bottom: 5px;
-        }
-
-        .logo p {
-            color: rgba(255, 255, 255, 0.8);
-            font-size: 12px;
-        }
-
-        .nav-tabs {
-            flex: 1;
-        }
-
-        .nav-tab {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 15px 20px;
-            color: rgba(255, 255, 255, 0.8);
-            border: none;
-            background: none;
-            width: 100%;
-            text-align: left;
-            cursor: pointer;
-            transition: all 0.3s;
-            font-size: 15px;
-            font-weight: 500;
-            border-left: 3px solid transparent;
-        }
-
-        .nav-tab:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-        }
-
-        .nav-tab.active {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border-left-color: white;
-        }
-
-        .nav-tab .icon {
-            font-size: 20px;
-            width: 24px;
-        }
-
-        .connection-panel {
-            padding: 20px;
-            border-top: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .status-indicator {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 12px;
-            color: rgba(255, 255, 255, 0.9);
-            font-size: 13px;
-        }
-
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.3);
-        }
-
-        .status-dot.connected {
-            background: #4caf50;
-            box-shadow: 0 0 10px #4caf50;
-        }
-
-        .connect-btn {
-            width: 100%;
-            padding: 10px;
-            background: white;
-            color: #667eea;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 13px;
-            transition: all 0.2s;
-        }
-
-        .connect-btn:hover:not(:disabled) {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        }
-
-        .connect-btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        /* Main Content */
-        .main-content {
-            flex: 1;
-            padding: 30px;
-            overflow-y: auto;
-        }
-
-        .main-content.disabled {
-            opacity: 0.5;
-            pointer-events: none;
-            position: relative;
-        }
-
-        .main-content.disabled::after {
-            content: '🔌 Connect device to start';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: white;
-            padding: 30px 40px;
-            border-radius: 15px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-            font-size: 18px;
-            font-weight: 600;
-            color: #667eea;
-            z-index: 10;
-        }
-
-        .content-section {
-            display: none;
-        }
-
-        .content-section.active {
-            display: block;
-            animation: fadeIn 0.3s;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .section-title {
-            font-size: 24px;
-            color: #333;
-            margin-bottom: 20px;
-        }
-
-        .control-group {
-            margin-bottom: 25px;
-        }
-
-        .control-label {
-            display: block;
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 10px;
-            font-size: 14px;
-        }
-
-        .control-row {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        button.action-btn {
-            background: #667eea;
-            color: white;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        button.action-btn:hover:not(:disabled) {
-            background: #5568d3;
-            transform: translateY(-1px);
-        }
-
-        button.action-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        button.action-btn.secondary {
-            background: #6c757d;
-        }
-
-        button.action-btn.secondary:hover:not(:disabled) {
-            background: #5a6268;
-        }
-
-        input[type="range"] {
-            flex: 1;
-            height: 6px;
-            border-radius: 3px;
-            outline: none;
-            background: #ddd;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #667eea;
-            cursor: pointer;
-        }
-
-        input[type="number"], input[type="text"], select, textarea {
-            padding: 10px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 14px;
-            font-family: inherit;
-        }
-
-        textarea {
-            width: 100%;
-            resize: vertical;
-            min-height: 80px;
-        }
-
-        .color-picker {
-            width: 60px;
-            height: 40px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-
-        .value-display {
-            display: inline-block;
-            min-width: 40px;
-            text-align: center;
-            font-weight: 600;
-            color: #667eea;
-        }
-
-        .card {
-            background: #f8f9fa;
-            padding: 20px;
-            border-radius: 12px;
-            border: 2px solid #e9ecef;
-            margin-bottom: 20px;
-        }
-
-        .card h3 {
-            margin-bottom: 15px;
-            color: #333;
-            font-size: 16px;
-        }
-
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-
-        .grid-3 {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 15px;
-        }
-
-        /* Drawing Canvas */
-        .drawing-canvas {
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            cursor: crosshair;
-            image-rendering: pixelated;
-            display: block;
-            margin: 0 auto;
-        }
-
-        .color-palette {
-            display: grid;
-            grid-template-columns: repeat(8, 1fr);
-            gap: 8px;
-            margin: 15px 0;
-        }
-
-        .palette-color {
-            width: 100%;
-            aspect-ratio: 1;
-            border: 2px solid #ddd;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .palette-color:hover {
-            transform: scale(1.1);
-        }
-
-        .palette-color.active {
-            border-color: #667eea;
-            border-width: 3px;
-            box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
-        }
-
-        /* Effects Grid */
-        .effects-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 15px;
-        }
-
-        .effect-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 20px;
-            border-radius: 12px;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s;
-            text-align: center;
-        }
-
-        .effect-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-        }
-
-        .effect-card .icon {
-            font-size: 36px;
-            margin-bottom: 10px;
-        }
-
-        .effect-card .name {
-            font-weight: 600;
-            font-size: 16px;
-        }
-
-        .alert {
-            padding: 12px 16px;
-            border-radius: 8px;
-            margin-top: 15px;
-            font-size: 14px;
-        }
-
-        .alert.success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-
-        .alert.error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .app-container {
-                flex-direction: column;
-                min-height: auto;
-            }
-
-            .sidebar {
-                width: 100%;
-                padding: 20px;
-            }
-
-            .logo {
-                padding-bottom: 20px;
-            }
-
-            .nav-tabs {
-                display: grid;
-                grid-template-columns: repeat(3, 1fr);
-                gap: 10px;
-            }
-
-            .nav-tab {
-                flex-direction: column;
-                padding: 12px 8px;
-                font-size: 12px;
-                gap: 5px;
-                border-left: none;
-                border-bottom: 3px solid transparent;
-            }
-
-            .nav-tab.active {
-                border-left: none;
-                border-bottom-color: white;
-            }
-
-            .main-content {
-                padding: 20px;
-            }
-
-            .grid-2, .grid-3 {
-                grid-template-columns: 1fr;
-            }
-
-            .effects-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .main-content.disabled::after {
-                font-size: 14px;
-                padding: 20px;
-            }
-        }
-    </style>
+    <title>IDM - Grafana Display</title>
+    <link rel="shortcut icon" href="https://grafana.com/static/assets/img/fav32.png" type="image/x-icon">
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
     <div class="app-container">
         <!-- Sidebar Navigation -->
         <nav class="sidebar">
             <div class="logo">
-                <h1>🎛️ IDM-64</h1>
+                <h1>🎛️ Grafana Display</h1>
                 <p>Control Panel</p>
             </div>
 
@@ -734,6 +289,46 @@
         let drawColor = '#ffffff';
         let isDrawing = false;
 
+        // Toast Notification System
+        function showMessage(message, type = 'info', duration = 5000) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+
+            const icons = {
+                success: '✓',
+                error: '✕',
+                info: 'ℹ',
+                warning: '⚠'
+            };
+
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || icons.info}</span>
+                <span class="toast-message">${message}</span>
+                <span class="toast-close">×</span>
+            `;
+
+            container.appendChild(toast);
+
+            // Auto dismiss
+            const timeoutId = setTimeout(() => dismissToast(toast), duration);
+
+            // Manual dismiss on click
+            toast.addEventListener('click', () => {
+                clearTimeout(timeoutId);
+                dismissToast(toast);
+            });
+        }
+
+        function dismissToast(toast) {
+            toast.style.animation = 'slideOut 0.3s ease-out';
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 300);
+        }
+
         // Navigation
         function switchSection(section) {
             document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
@@ -761,9 +356,10 @@
                 document.getElementById('connectBtn').disabled = true;
                 document.getElementById('mainContent').classList.remove('disabled');
 
+                showMessage(`Connected to ${device.name}`, 'success', 3000);
                 device.addEventListener('gattserverdisconnected', onDisconnected);
             } catch (error) {
-                alert(`Connection failed: ${error.message}`);
+                showMessage(`Connection failed: ${error.message}`, 'error');
             }
         }
 
@@ -773,13 +369,14 @@
             document.getElementById('connectBtn').textContent = 'Connect Device';
             document.getElementById('connectBtn').disabled = false;
             document.getElementById('mainContent').classList.add('disabled');
+            showMessage('Device disconnected', 'warning', 4000);
             device = null;
             writeCharacteristic = null;
         }
 
         async function sendCommand(command, reliable = false) {
             if (!writeCharacteristic) {
-                alert('Not connected');
+                showMessage('Not connected to device', 'warning');
                 return false;
             }
             try {
@@ -791,12 +388,12 @@
                 }
                 return true;
             } catch (error) {
-                // Silently fail for pixel commands to avoid alert spam
+                // Silently fail for pixel commands to avoid message spam
                 if (!reliable) {
                     console.error(`Command failed: ${error.message}`);
                     return false;
                 }
-                alert(`Failed: ${error.message}`);
+                showMessage(`Command failed: ${error.message}`, 'error');
                 return false;
             }
         }
@@ -1147,7 +744,9 @@
 
         // Initialize
         if (!navigator.bluetooth) {
-            alert('Web Bluetooth not supported');
+            document.addEventListener('DOMContentLoaded', () => {
+                showMessage('Web Bluetooth is not supported in this browser. Please use Chrome, Edge, or Opera.', 'error', 10000);
+            });
         }
 
         document.addEventListener('DOMContentLoaded', initDrawingCanvas);
