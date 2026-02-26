@@ -9,6 +9,4 @@
     - Support for multiline
     - Improve sharpness
     - Automatic font size
-- Clocks:
-    - Update time
 - Add existing features from derkalle4's project

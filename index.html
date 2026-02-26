@@ -241,6 +241,14 @@
                             </label>
                         </div>
                         <button class="action-btn" style="width: 100%;" onclick="startClock()">Start Clock</button>
+                        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #333;">
+                            <label class="control-label">Set Device Time</label>
+                            <input type="datetime-local" id="deviceTime" style="width: 100%; margin-bottom: 8px;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <button class="action-btn secondary" onclick="syncBrowserTime()">Sync Now</button>
+                                <button class="action-btn secondary" onclick="setDeviceTime()">Set Time</button>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Countdown -->
@@ -426,6 +434,10 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('brightnessSlider').addEventListener('change', setBrightness);
+            // Pre-fill device time input with current browser time
+            const now = new Date();
+            now.setSeconds(0, 0);
+            document.getElementById('deviceTime').value = now.toISOString().slice(0, 16);
         });
 
         // Image Upload
@@ -706,6 +718,32 @@
             if (showDate) styleByte |= 128;
             if (hour24) styleByte |= 64;
             await sendCommand([8, 0, 6, 1, styleByte, ...color]);
+        }
+
+        async function sendTimeToDevice(date) {
+            const year = date.getFullYear();
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            const weekday = ((date.getDay() + 6) % 7) + 1; // 1=Mon ... 7=Sun
+            const hour = date.getHours();
+            const minute = date.getMinutes();
+            const second = date.getSeconds();
+            await sendCommand([11, 0, 1, 128, year % 100, month, day, weekday, hour, minute, second]);
+        }
+
+        async function syncBrowserTime() {
+            await sendTimeToDevice(new Date());
+            showMessage('Time synced to device', 'success');
+        }
+
+        async function setDeviceTime() {
+            const input = document.getElementById('deviceTime').value;
+            if (!input) {
+                showMessage('Please select a date and time', 'warning');
+                return;
+            }
+            await sendTimeToDevice(new Date(input));
+            showMessage('Time set on device', 'success');
         }
 
         async function countdownStart() {
